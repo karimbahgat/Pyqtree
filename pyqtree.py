@@ -138,16 +138,14 @@ class _QuadTree(object):
         for child in _loopallchildren(self):
             yield child
 
-    def _insert(self, item, bbox):
-        rect = _normalize_rect(bbox)
+    def _insert(self, node):
         if len(self.children) == 0:
-            node = _QuadNode(item, rect)
             self.nodes.append(node)
 
             if len(self.nodes) > self.max_items and self._depth < self.max_depth:
                 self._split()
         else:
-            self._insert_into_children(item, rect)
+            self._insert_into_children(node)
 
     def _remove(self, item, bbox):
         rect = _normalize_rect(bbox)
@@ -184,24 +182,24 @@ class _QuadTree(object):
                 uniq.add(_id)
         return results
 
-    def _insert_into_children(self, item, rect):
+    def _insert_into_children(self, node):
+        rect = node.rect
         # if rect spans center then insert here
         if (rect[0] <= self.center[0] and rect[2] >= self.center[0] and
             rect[1] <= self.center[1] and rect[3] >= self.center[1]):
-            node = _QuadNode(item, rect)
             self.nodes.append(node)
         else:
             # try to insert into children
             if rect[0] <= self.center[0]:
                 if rect[1] <= self.center[1]:
-                    self.children[0]._insert(item, rect)
+                    self.children[0]._insert(node)
                 if rect[3] >= self.center[1]:
-                    self.children[1]._insert(item, rect)
+                    self.children[1]._insert(node)
             if rect[2] > self.center[0]:
                 if rect[1] <= self.center[1]:
-                    self.children[2]._insert(item, rect)
+                    self.children[2]._insert(node)
                 if rect[3] >= self.center[1]:
-                    self.children[3]._insert(item, rect)
+                    self.children[3]._insert(node)
 
     def _remove_from_children(self, item, rect):
         # if rect spans center then insert here
@@ -243,7 +241,7 @@ class _QuadTree(object):
         nodes = self.nodes
         self.nodes = []
         for node in nodes:
-            self._insert_into_children(node.item, node.rect)
+            self._insert_into_children(node)
 
     def __len__(self):
         """
@@ -322,7 +320,8 @@ class Index(_QuadTree):
         - **item**: The item to insert into the index, which will be returned by the intersection method
         - **bbox**: The spatial bounding box tuple of the item, with four members (xmin,ymin,xmax,ymax)
         """
-        self._insert(item, bbox)
+        # Share one node across quadrants so pickle preserves the item identity.
+        self._insert(_QuadNode(item, _normalize_rect(bbox)))
 
     def remove(self, item, bbox):
         """
