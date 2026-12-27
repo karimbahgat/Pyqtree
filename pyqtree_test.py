@@ -1,3 +1,5 @@
+import pickle
+
 from pyqtree import Index
 
 INDEX_BBOX = (0, 0, 10, 10)
@@ -74,6 +76,19 @@ def test_should_empty_index_after_removing_multiple_added_nodes_in_multiple_vert
     index.remove(ITEM2, bbox2)
     assert len(index) == 0
     assert index.intersect(INDEX_BBOX) == []
+
+def test_spanning_item_is_returned_once_after_pickle():
+    index = Index(INDEX_BBOX, max_items=1, max_depth=2)
+    spanning = (4, 1, 6, 2)
+    index.insert(1000, spanning)
+    index.insert(ITEM1, (8, 8, 9, 9))
+    index.insert(1001, spanning)
+
+    restored = pickle.loads(pickle.dumps(index))
+    assert sorted(restored.intersect(spanning)) == [1000, 1001]
+    restored.remove(1000, spanning)
+    assert restored.intersect(spanning) == [1001]
+
 
 if __name__ == '__main__':
     import traceback
