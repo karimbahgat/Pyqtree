@@ -135,6 +135,7 @@ class _QuadTree(object):
         self._depth = _depth
 
     def __iter__(self):
+        yield self
         for child in _loopallchildren(self):
             yield child
 
